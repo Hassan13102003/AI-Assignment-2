@@ -63,6 +63,18 @@ def parse_probs(probe_file):
         "Rs": Rs, "Rt": Rt, "Rf": Rf, "Rp": Rp, "gamma": gamma
     }
 
+def flood_fill(start, cells):
+    #Finding the pirates region by using BFS
+    seen={start}
+    q=deque([start])
+    while q:
+        ci, cj=q.popleft()
+        for di, dj in ((1,0), (-1,0), (0,1), (0,-1)):
+            nb=(ci+di, cj+dj)
+            if nb in cells and nb not in seen:
+                seen.add(nb)
+                q.append(nb)
+    return seen
 
 class Agent:
 
