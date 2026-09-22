@@ -1,3 +1,56 @@
+import time
+from collections import deque
+from itertools import product
+
+UP, DOWN, LEFT, RIGHT = 0,1,2,3
+ACTIONS=(UP, DOWN, LEFT, RIGHT)
+DELTA = {UP: (1,0),
+         DOWN: (-1,0),
+         LEFT: (0,-1),
+         RIGHT: (0,1)
+         }
+
+LAND_CHAR = "L"
+PIRATE1_CHAR = "1"
+PIRATE2_CHAR = "2"
+PIRATE_AREA_CHAR = "!"
+TREASURE_CHAR = "T"
+FORT_CHAR = "F"
+SHIP_CHAR = "S"
+
+def parse_layout(layout_file):
+    with open(layout_file) as f:
+        rows=f.readlines()
+    N=len(rows)
+    ship=fort=p1=p2=None
+    land, treasures, pirate_area=set(), [], set()
+    for i, row in enumerate(rows):
+        row=row.strip()
+        for j, c in enumerate(row):
+            pos=(i, j)
+            if c==SHIP_CHAR:
+                ship=pos
+            elif c==LAND_CHAR:
+                land.add(pos)
+            elif c==TREASURE_CHAR:
+                treasures.append(pos)
+            elif c==FORT_CHAR:
+                fort=pos
+            elif c==PIRATE1_CHAR:
+                p1=pos
+                pirate_area.add(pos)
+            elif c==PIRATE2_CHAR:
+                p2=pos;
+                pirate_area.add(pos)
+            elif c==PIRATE_AREA_CHAR:
+                pirate_area.add(pos)
+
+    return {
+        "N": N, "ship": ship, "fort": fort, "p1": p1, "p2": p2,
+        "land": land, "treasures": tuple(treasures), "pirate_area": pirate_area,
+    }
+
+
 class Agent:
 
     def __init__(self, layout_file, prob_file):
