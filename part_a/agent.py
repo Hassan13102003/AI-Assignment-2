@@ -93,9 +93,41 @@ class Agent:
             - Construct the state space and transition model.
             - Initialize any data structures required for learning.
         """
+        L = parse_layout(layout_file)
+        P = parse_probs(prob_file)
 
-        # TODO
+        self.N = L["N"]
+        self.land = L["land"]
+        self.fort = L["fort"]
+        self.treasures_all = L["treasures"]  # tuple of 2 positions
 
+        self.gamma = P["gamma"]
+        self.ps = P["ps"]
+        self.p1_probs = P["p1_probs"]  # order: UP, DOWN, LEFT, RIGHT
+        self.p2_probs = P["p2_probs"]
+        self.Rs, self.Rt, self.Rf, self.Rp = P["Rs"], P["Rt"], P["Rf"], P["Rp"]
+
+        combined_area = L["pirate_area"]
+        self.p1_region = sorted(flood_fill(L["p1"], combined_area))
+        self.p2_region = sorted(flood_fill(L["p2"], combined_area))
+
+        self.V = {}
+        self.policy = {}
+
+    def in_grid(self, pos):
+        i, j=pos
+        return 0<=i<self.N and 0<=j<self.N
+
+    def ship_move_dist(self, pos, action):
+        outcomes={}
+        for a in ACTIONS:
+            prob=self.ps if a == action else (1-self.ps)/3
+            di, dj = DELTA[a]
+            nxt=(pos[0]+di, pos[1]+dj)
+            if not self.in_grid(nxt) or nxt in self.land:
+                nxt=pos
+            outcomes[nxt] = outcomes.get(nxt, 0.0) + prob
+        return list(outcomes.items())
 
     def get_action(self, ship_location, pirate_locations, treasure_locations) -> int:
         """
