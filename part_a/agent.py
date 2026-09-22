@@ -50,6 +50,19 @@ def parse_layout(layout_file):
         "land": land, "treasures": tuple(treasures), "pirate_area": pirate_area,
     }
 
+def parse_probs(probe_file):
+    with open(probe_file) as f:
+        lines=[l.strip() for l in f if l.strip()!=""]
+    ps=float(lines[0])
+    p1_probs=list(map(float, lines[1].split()))
+    p2_probs = list(map(float, lines[2].split()))
+    Rs, Rt, Rf, Rp=map(float, lines[3].split())
+    gamma=float(lines[4])
+    return {
+        "ps": ps, "p1_probs": p1_probs, "p2_probs": p2_probs,
+        "Rs": Rs, "Rt": Rt, "Rf": Rf, "Rp": Rp, "gamma": gamma
+    }
+
 
 class Agent:
 
