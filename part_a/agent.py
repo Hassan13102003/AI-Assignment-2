@@ -132,13 +132,23 @@ class Agent:
 
     #Calculating the pirates region
     def pirate_move_dist(self, pos, region, probs):
-        outcomes={}
+        outcomes = {}
         for idx, a in enumerate(ACTIONS):
-            p=probs[idx]
-            if p==0:
+            p = probs[idx]
+            if p == 0.0:
                 continue
-            di, dj=DELTA[a]
-            nxt=(pos[0]+di, pos[1]+dj)
+            di, dj = DELTA[a]
+            nxt = (pos[0] + di, pos[1] + dj)
+            # If moving out of its region, pirate stays in current position
+            if nxt not in region:
+                nxt = pos
+            outcomes[nxt] = outcomes.get(nxt, 0.0) + p
+
+        # If for any reason outcomes is empty (e.g. all 0 probs), default to staying put
+        if not outcomes:
+            return [(pos, 1.0)]
+
+        return list(outcomes.items())
 
     #Check is the state is a terminal state
     def is_terminal(self, state):
@@ -206,11 +216,11 @@ class Agent:
                 continue
             transitions[s] = {a: self.transitions(s, a) for a in ACTIONS}
             # use less than 70% of time for precomputation
-            if time.time() - start > time_budget * 0.7:
+            if time.time() - start > time_budget * 0.75:
                 break
 
         V = {s: 0.0 for s in states}
-        theta = 1e-4
+        theta = 1e-5
 
         while time.time() - start < time_budget:
             delta = 0.0
@@ -252,6 +262,7 @@ class Agent:
             if delta < theta:
                 break
 
+    #This function is called by the environment
     def get_action(self, ship_location, pirate_locations, treasure_locations) -> int:
         """
         Choose an action for the current state.
