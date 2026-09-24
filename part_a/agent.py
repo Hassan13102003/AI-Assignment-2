@@ -128,6 +128,7 @@ class Agent:
                 nxt=pos
             outcomes[nxt] = outcomes.get(nxt, 0.0) + prob
         return list(outcomes.items())
+
     def pirate_move_dist(self, pos, region, probs):
         outcomes={}
         for idx, a in enumerate(ACTIONS):
@@ -136,7 +137,12 @@ class Agent:
                 continue
             di, dj=DELTA[a]
             nxt=(pos[0]+di, pos[1]+dj)
-            
+
+    def is_terminal(self, state):
+        ship, p1, p2, _ = state
+        return ship==self.fort or ship==p1 or ship==p2
+
+    
 
     def get_action(self, ship_location, pirate_locations, treasure_locations) -> int:
         """
