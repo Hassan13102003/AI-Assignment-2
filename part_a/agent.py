@@ -114,6 +114,7 @@ class Agent:
         self.V = {}
         self.policy = {}
 
+    #Checking if the new position is inside the grid
     def in_grid(self, pos):
         i, j=pos
         return 0<=i<self.N and 0<=j<self.N
@@ -129,6 +130,7 @@ class Agent:
             outcomes[nxt] = outcomes.get(nxt, 0.0) + prob
         return list(outcomes.items())
 
+    #Calculating the pirates region
     def pirate_move_dist(self, pos, region, probs):
         outcomes={}
         for idx, a in enumerate(ACTIONS):
@@ -138,11 +140,44 @@ class Agent:
             di, dj=DELTA[a]
             nxt=(pos[0]+di, pos[1]+dj)
 
+    #Check is the state is a terminal state
     def is_terminal(self, state):
         ship, p1, p2, _ = state
         return ship==self.fort or ship==p1 or ship==p2
 
-    
+    #Mathematical MDP Model
+    def transitions(self, state, action):
+        ship, p1, p2, tr=state
+        ship_out=self.ship_move_dist(ship, action)
+        p1_out=self.pirate_move_dist(p1, self.p1_region, self.p1_probs)
+        p2_out = self.pirate_move_dist(p2, self.p2_region, self.p2_probs)
+
+        results=[]
+        for sp, spp in ship_out:
+            for p1p, p1pp in p1_out:
+                pp1=spp*p1pp
+                if p1pp==0:
+                    continue
+                for p2p, p2pp in p2_out:
+                    prob=pp1*p2pp
+                    if prob==0:
+                        continue
+                    reward=self.Rs
+                    new_tr=tr
+                    # Pirate collision reward is negative
+                    if sp==p1p or sp==p2p:
+                        reward+=self.Rp
+                    # Fort reward is positive
+                    elif sp==self.fort:
+                        reward+=self.Rf
+                    # treasure reward is positive
+                    elif sp in tr:
+                        reward+=self.Rt
+                        new_tr=tr-{sp}
+                    # results append (next_state, Probability, Reward)
+                    results.append(((sp, p1p, p2p, new_tr), prob, reward))
+        return results
+
 
     def get_action(self, ship_location, pirate_locations, treasure_locations) -> int:
         """
