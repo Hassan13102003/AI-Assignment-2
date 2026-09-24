@@ -173,12 +173,24 @@ class Agent:
                     # treasure reward is positive
                     elif sp in tr:
                         reward+=self.Rt
+                        #After Collecting treasure that treasure gets removed from the set
                         new_tr=tr-{sp}
                     # results append (next_state, Probability, Reward)
                     results.append(((sp, p1p, p2p, new_tr), prob, reward))
         return results
 
-
+    def all_states(self):
+        ship_cells= [(i,j) for i in range(self.N)
+                           for j in range(self.N)
+                           if (i,j) not in self.land]
+        t=self.treasures_all
+        treasure_subsets = []
+        for mask in range(1<<(len(t))):
+            subset= frozenset(t[k] for k in range(len(t)) if mask & (1<<k))
+            treasure_subsets.append(subset)
+        for ship, p1, p2, tr in product(ship_cells, self.p1_region, self.p2_region, treasure_subsets):
+            yield (ship, p1, p2, tr)
+            
     def get_action(self, ship_location, pirate_locations, treasure_locations) -> int:
         """
         Choose an action for the current state.
