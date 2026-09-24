@@ -179,6 +179,7 @@ class Agent:
                     results.append(((sp, p1p, p2p, new_tr), prob, reward))
         return results
 
+    #Builds the whole state_space for the problem
     def all_states(self):
         ship_cells= [(i,j) for i in range(self.N)
                            for j in range(self.N)
@@ -190,7 +191,67 @@ class Agent:
             treasure_subsets.append(subset)
         for ship, p1, p2, tr in product(ship_cells, self.p1_region, self.p2_region, treasure_subsets):
             yield (ship, p1, p2, tr)
-            
+
+    #--------------------VALUE ITERATION ALGORITHM---------------------
+    def learn_policy(self, time_budget):
+        start = time.time()
+        states = list(self.all_states())
+        gamma = self.gamma
+
+        # Precompute transitions
+        transitions = {}
+        # Iterate over each state
+        for s in states:
+            if self.is_terminal(s):
+                continue
+            transitions[s] = {a: self.transitions(s, a) for a in ACTIONS}
+            # use less than 70% of time for precomputation
+            if time.time() - start > time_budget * 0.7:
+                break
+
+        V = {s: 0.0 for s in states}
+        theta = 1e-4
+
+        while time.time() - start < time_budget:
+            delta = 0.0
+            new_V = dict(V)
+
+            for s in states:
+                if self.is_terminal(s):
+                    new_V[s] = 0.0
+                    continue
+                best_q = float("-inf")
+                trans_for_s = transitions.get(s)
+                for a in ACTIONS:
+                    outcomes = trans_for_s[a] if trans_for_s else self.transitions(s, a)
+                    q = sum(p * (r + gamma * V[ns]) for ns, p, r in outcomes)
+                    if q > best_q:
+                        best_q = q
+                new_V[s] = best_q
+                d = abs(new_V[s] - V[s])
+                if d > delta:
+                    delta = d
+            V = new_V
+
+            # Store progress after every completed iteration for Value Iteration
+            self.V = V
+            policy = {}
+            for s in states:
+                if self.is_terminal(s):
+                    continue
+                trans_for_s = transitions.get(s)
+                best_a, best_q = ACTIONS[0], float("-inf")
+                for a in ACTIONS:
+                    outcomes = trans_for_s[a] if trans_for_s else self.transitions(s, a)
+                    q = sum(p * (r + gamma * V[ns]) for ns, p, r in outcomes)
+                    if q > best_q:
+                        best_q, best_a = q, a
+                policy[s] = best_a
+            self.policy = policy
+
+            if delta < theta:
+                break
+                
     def get_action(self, ship_location, pirate_locations, treasure_locations) -> int:
         """
         Choose an action for the current state.
