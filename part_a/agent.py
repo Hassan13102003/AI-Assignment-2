@@ -251,7 +251,7 @@ class Agent:
 
             if delta < theta:
                 break
-                
+
     def get_action(self, ship_location, pirate_locations, treasure_locations) -> int:
         """
         Choose an action for the current state.
@@ -278,23 +278,20 @@ class Agent:
             This function may be called multiple times after
             `learn_policy()` has been executed.
         """
+        p1, p2= pirate_locations[0], pirate_locations[1]
+        tr= frozenset(treasure_locations)
+        key= (ship_location, p1, p2, tr)
 
-        # TODO
-        return 0
+        if key in self.policy:
+            return self.policy[key]
 
+        best_a, best_q= ACTIONS[0], float("-inf")
+        for a in ACTIONS:
+            #Q function calculation formula Q(s,a)
+            q= sum(p * (r+self.gamma*self.V.get(ns, 0.0))
+                   for ns, p, r in self.transitions(key, a))
+            if q>best_q:
+                best_q, best_a= q, a
+        #Returns the best action
+        return best_a
 
-    def learn_policy(self, time):
-        """
-        Learn a policy for navigating the Treasure Hunt environment.
-
-        Args:
-            time: Maximum time (in seconds) allowed for learning.
-
-        The learned policy should be stored internally by the agent
-        and subsequently used by `get_action()`.
-
-        Returns:
-            None
-        """
-
-        # TODO
