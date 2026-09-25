@@ -77,12 +77,14 @@ class Agent:
             td_target= reward + self.gamma*best_next
             row[action]+= alpha*(td_target- row[action])
 
+            # if done==True then episode ended-> setup new environment
             if done:
                 speed, lane, min_dist= self.env.reset()
                 state= state_key(speed, lane, min_dist)
+            # else continue to next state
             else:
                 state=next_state
-                
+
 
     def get_action(self, speed, lane, min_dist):
         """
@@ -104,5 +106,9 @@ class Agent:
                 ACTION_DECREASE_LANE = 3
                 ACTION_NO_OP = 4
         """
-
-        # TODO
+        #Convert the environment into Q-table key
+        key= state_key(speed, lane, min_dist)
+        row= self.Q.get(key)
+        if row in None:
+            return 0
+        return max(ACTIONS, key=lambda a:row[a])
