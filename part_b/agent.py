@@ -1,4 +1,12 @@
 from env import HighwayEnv
+import time
+import random
+
+NUM_ACTIONS= 5
+ACTIONS= list(range(NUM_ACTIONS))
+
+def state_key(speed, lane, min_dist):
+    return (speed, lane, tuple(min_dist))
 
 class Agent:
 
