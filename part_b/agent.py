@@ -34,7 +34,7 @@ class Agent:
             self.counts[key]= [0]*NUM_ACTIONS
         return self.Q[key]
 
-    def learn_policy(self, time):
+    def learn_policy(self, time_budget):
         """
         Learn a policy for controlling the car.
 
@@ -53,9 +53,9 @@ class Agent:
 
         while True:
             elapsed= time.time()- start_time
-            if elapsed>= time:
+            if elapsed>= time_budget:
                 break
-            frac= min(1.0, elapsed/time) if time> 0 else 1.0
+            frac= min(1.0, elapsed/time_budget) if time_budget> 0 else 1.0
             eps= self.eps_start + frac * (self.eps_end - self.eps_start)
 
             row= self._ensure(state)
@@ -73,7 +73,7 @@ class Agent:
             # finding the best next action according to Q-value
             best_next= max(next_row) if not done else 0.0
             self.counts[state][action]+=1
-            alpha= 1.0/(1.0+ self.counts[state][action])**0.7
+            alpha= 1.0/(1.0+ self.counts[state][action])**0.5
             td_target= reward + self.gamma*best_next
             row[action]+= alpha*(td_target- row[action])
 
@@ -109,6 +109,6 @@ class Agent:
         #Convert the environment into Q-table key
         key= state_key(speed, lane, min_dist)
         row= self.Q.get(key)
-        if row in None:
+        if row is None:
             return 0
         return max(ACTIONS, key=lambda a:row[a])
