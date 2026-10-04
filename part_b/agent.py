@@ -2,11 +2,11 @@ from env import HighwayEnv
 import time
 import random
 
-NUM_ACTIONS= 5
-ACTIONS= list(range(NUM_ACTIONS))
+numActions= 5
+Actions= list(range(numActions))
 
-def state_key(speed, lane, min_dist):
-    return (speed, lane, tuple(min_dist))
+def stateKey(speed, lane, minDist):
+    return (speed, lane, tuple(minDist))
 
 class Agent:
 
@@ -15,26 +15,26 @@ class Agent:
         self.gamma= discount_factor
         # Q table initialisation
         self.Q= {}
-        # counts track how many times (state, actions) has been visited
+        # counts track how many times (state, Actions) has been visited
         self.counts= {}
         # epsilon value E=1(Explores mostly at start) E=0.05(Explores sometimes)
         self.eps_start= 1.0
-        self.eps_end= 0.05
+        self.eps_end= 0.1
 
     #This function checks if the Q entry (in Q-table) exists for the action
     def _ensure(self, key):
         if key not in self.Q:
-            self.Q[key]= [0.0]*NUM_ACTIONS
-            self.counts[key]= [0]*NUM_ACTIONS
+            self.Q[key]= [0.0]*numActions
+            self.counts[key]= [0]*numActions
         return self.Q[key]
 
     def learn_policy(self, time_budget):
-        start_time= time.time()
-        speed, lane, min_dist= self.env.reset()
-        state= state_key(speed, lane, min_dist)
+        startTime= time.time()
+        speed, lane, minDist= self.env.reset()
+        state= stateKey(speed, lane, minDist)
 
         while True:
-            elapsed= time.time()- start_time
+            elapsed= time.time()- startTime
             if elapsed>= time_budget:
                 break
             frac= min(1.0, elapsed/time_budget) if time_budget> 0 else 1.0
@@ -43,14 +43,14 @@ class Agent:
             row= self._ensure(state)
             # Randomly choose a no. between [0,1) if no.<eps then explore (random action)
             if random.random()<eps:
-                action= random.choice(ACTIONS)
+                action= random.choice(Actions)
             # choose the number with the highest Q-value
             else:
-                action= max(ACTIONS, key=lambda a:row[a])
+                action= max(Actions, key=lambda a:row[a])
 
-            (n_speed, n_lane, n_min_dist), reward, done = self.env.step(action)
-            next_state= state_key(n_speed, n_lane, n_min_dist)
-            next_row= self._ensure(next_state)
+            (nSpeed, nLane, nMinDist), reward, done = self.env.step(action)
+            nextState= stateKey(nSpeed, nLane, nMinDist)
+            next_row= self._ensure(nextState)
 
             # finding the best next action according to Q-value
             best_next= max(next_row) if not done else 0.0
@@ -61,17 +61,17 @@ class Agent:
 
             # if done==True then episode ended-> setup new environment
             if done:
-                speed, lane, min_dist= self.env.reset()
-                state= state_key(speed, lane, min_dist)
+                speed, lane, minDist= self.env.reset()
+                state= stateKey(speed, lane, minDist)
             # else continue to next state
             else:
-                state=next_state
+                state=nextState
 
 
-    def get_action(self, speed, lane, min_dist):
+    def get_action(self, speed, lane, minDist):
         #Convert the environment into Q-table key
-        key= state_key(speed, lane, min_dist)
+        key= stateKey(speed, lane, minDist)
         row= self.Q.get(key)
         if row is None:
             return 0
-        return max(ACTIONS, key=lambda a:row[a])
+        return max(Actions, key=lambda a:row[a])

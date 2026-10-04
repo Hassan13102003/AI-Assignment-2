@@ -4,21 +4,21 @@ from itertools import product
 
 UP, DOWN, LEFT, RIGHT = 0,1,2,3
 ACTIONS=(UP, DOWN, LEFT, RIGHT)
-DELTA = {UP: (1,0),
-         DOWN: (-1,0),
-         LEFT: (0,-1),
-         RIGHT: (0,1)
+DELTA = {UP: (1, 0),
+         DOWN: (-1, 0),
+         LEFT: (0, -1),
+         RIGHT: (0, 1)
          }
 
-LAND_CHAR = "L"
-PIRATE1_CHAR = "1"
-PIRATE2_CHAR = "2"
-PIRATE_AREA_CHAR = "!"
-TREASURE_CHAR = "T"
-FORT_CHAR = "F"
-SHIP_CHAR = "S"
+landChar = "L"
+pirate1Char = "1"
+pirate2Char = "2"
+pirateAreaChar = "!"
+treasureChar = "T"
+fortChar = "F"
+shipChar = "S"
 
-def parse_layout(layout_file):
+def parseLayout(layout_file):
     with open(layout_file) as f:
         rows=f.readlines()
     N=len(rows)
@@ -28,21 +28,21 @@ def parse_layout(layout_file):
         row=row.strip()
         for j, c in enumerate(row):
             pos=(i, j)
-            if c==SHIP_CHAR:
+            if c==shipChar:
                 ship=pos
-            elif c==LAND_CHAR:
+            elif c==landChar:
                 land.add(pos)
-            elif c==TREASURE_CHAR:
+            elif c==treasureChar:
                 treasures.append(pos)
-            elif c==FORT_CHAR:
+            elif c==fortChar:
                 fort=pos
-            elif c==PIRATE1_CHAR:
+            elif c==pirate1Char:
                 p1=pos
                 pirate_area.add(pos)
-            elif c==PIRATE2_CHAR:
+            elif c==pirate2Char:
                 p2=pos;
                 pirate_area.add(pos)
-            elif c==PIRATE_AREA_CHAR:
+            elif c==pirateAreaChar:
                 pirate_area.add(pos)
 
     return {
@@ -50,20 +50,20 @@ def parse_layout(layout_file):
         "land": land, "treasures": tuple(treasures), "pirate_area": pirate_area,
     }
 
-def parse_probs(probe_file):
+def parseProbs(probe_file):
     with open(probe_file) as f:
         lines=[l.strip() for l in f if l.strip()!=""]
     ps=float(lines[0])
-    p1_probs=list(map(float, lines[1].split()))
-    p2_probs = list(map(float, lines[2].split()))
+    p1Probs=list(map(float, lines[1].split()))
+    p2Probs = list(map(float, lines[2].split()))
     Rs, Rt, Rf, Rp=map(float, lines[3].split())
     gamma=float(lines[4])
     return {
-        "ps": ps, "p1_probs": p1_probs, "p2_probs": p2_probs,
+        "ps": ps, "p1Probs": p1Probs, "p2Probs": p2Probs,
         "Rs": Rs, "Rt": Rt, "Rf": Rf, "Rp": Rp, "gamma": gamma
     }
 
-def flood_fill(start, cells):
+def floodFill(start, cells):
     #Finding the pirates region by using BFS
     seen={start}
     q=deque([start])
@@ -78,9 +78,9 @@ def flood_fill(start, cells):
 
 class Agent:
 
-    def __init__(self, layout_file, prob_file):
-        L = parse_layout(layout_file)
-        P = parse_probs(prob_file)
+    def __init__(self, layout_file, probFile):
+        L = parseLayout(layout_file)
+        P = parseProbs(probFile)
 
         self.N = L["N"]
         self.land = L["land"]
@@ -89,35 +89,35 @@ class Agent:
 
         self.gamma = P["gamma"]
         self.ps = P["ps"]
-        self.p1_probs = P["p1_probs"]  # order: UP, DOWN, LEFT, RIGHT
-        self.p2_probs = P["p2_probs"]
+        self.p1Probs = P["p1Probs"]  # order: UP, DOWN, LEFT, RIGHT
+        self.p2Probs = P["p2Probs"]
         self.Rs, self.Rt, self.Rf, self.Rp = P["Rs"], P["Rt"], P["Rf"], P["Rp"]
 
         combined_area = L["pirate_area"]
-        self.p1_region = sorted(flood_fill(L["p1"], combined_area))
-        self.p2_region = sorted(flood_fill(L["p2"], combined_area))
+        self.p1_region = sorted(floodFill(L["p1"], combined_area))
+        self.p2_region = sorted(floodFill(L["p2"], combined_area))
 
         self.V = {}
         self.policy = {}
 
     #Checking if the new position is inside the grid
-    def in_grid(self, pos):
+    def insideGrid(self, pos):
         i, j=pos
         return 0<=i<self.N and 0<=j<self.N
 
-    def ship_move_dist(self, pos, action):
+    def shipMoveDist(self, pos, action):
         outcomes={}
         for a in ACTIONS:
             prob=self.ps if a == action else (1-self.ps)/3
             di, dj = DELTA[a]
             nxt=(pos[0]+di, pos[1]+dj)
-            if not self.in_grid(nxt) or nxt in self.land:
+            if not self.insideGrid(nxt) or nxt in self.land:
                 nxt=pos
             outcomes[nxt] = outcomes.get(nxt, 0.0) + prob
         return list(outcomes.items())
 
     #Calculating the pirates region
-    def pirate_move_dist(self, pos, region, probs):
+    def pirateMoveDist(self, pos, region, probs):
         outcomes = {}
         for idx, a in enumerate(ACTIONS):
             p = probs[idx]
@@ -137,16 +137,16 @@ class Agent:
         return list(outcomes.items())
 
     #Check is the state is a terminal state
-    def is_terminal(self, state):
+    def isTerminal(self, state):
         ship, p1, p2, _ = state
         return ship==self.fort or ship==p1 or ship==p2
 
     #Mathematical MDP Model
     def transitions(self, state, action):
         ship, p1, p2, tr=state
-        ship_out=self.ship_move_dist(ship, action)
-        p1_out=self.pirate_move_dist(p1, self.p1_region, self.p1_probs)
-        p2_out = self.pirate_move_dist(p2, self.p2_region, self.p2_probs)
+        ship_out=self.shipMoveDist(ship, action)
+        p1_out=self.pirateMoveDist(p1, self.p1_region, self.p1Probs)
+        p2_out = self.pirateMoveDist(p2, self.p2_region, self.p2Probs)
 
         results=[]
         for sp, spp in ship_out:
@@ -176,7 +176,7 @@ class Agent:
         return results
 
     #Builds the whole state_space for the problem
-    def all_states(self):
+    def allStates(self):
         ship_cells= [(i,j) for i in range(self.N)
                            for j in range(self.N)
                            if (i,j) not in self.land]
@@ -191,14 +191,14 @@ class Agent:
     #--------------------VALUE ITERATION ALGORITHM---------------------
     def learn_policy(self, time_budget):
         start = time.time()
-        states = list(self.all_states())
+        states = list(self.allStates())
         gamma = self.gamma
 
         # Precompute transitions
         transitions = {}
         # Iterate over each state
         for s in states:
-            if self.is_terminal(s):
+            if self.isTerminal(s):
                 continue
             transitions[s] = {a: self.transitions(s, a) for a in ACTIONS}
             # use less than 70% of time for precomputation
@@ -213,7 +213,7 @@ class Agent:
             new_V = dict(V)
 
             for s in states:
-                if self.is_terminal(s):
+                if self.isTerminal(s):
                     new_V[s] = 0.0
                     continue
                 best_q = float("-inf")
@@ -233,7 +233,7 @@ class Agent:
             self.V = V
             policy = {}
             for s in states:
-                if self.is_terminal(s):
+                if self.isTerminal(s):
                     continue
                 trans_for_s = transitions.get(s)
                 best_a, best_q = ACTIONS[0], float("-inf")
